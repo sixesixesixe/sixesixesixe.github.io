@@ -1,0 +1,118 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <meta http-equiv="Content-Type" content="text/html;
+      charset=windows-1252">
+    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>development</title>
+  </head>
+  <body>
+    <h1>sst (environment draw)</h1>
+    - switched over from gms objects to gms2 structs (ssenv-&gt;sst).
+    done mostly for stability and legibility, and should theoretically
+    get rid of all ambiguous draw depth flicker issues (ones not arising
+    from erroneous manual configuration) and any other issues arising
+    from ambiguous ssenv construction, as well as any lingering issues
+    with shadows/transparencies, and should display all structures
+    accurately (in gms1, avoided certain shapes/terrain combos in the
+    old ssenv because they wouldnt draw correctly)<br>
+    <br>
+    - should be unnoticeable if it works properly. the only visually
+    interesting thing here is the experimental 3d mode, which takes
+    advantage of the cleaned up code to wedge an experimental 3d
+    projection mode in between the sst load step and tile set step to
+    emulate 3d:<br>
+    <br>
+    (notice right at the top: this is an experimental feature that may
+    possibly, but is unlikely to, make the cut due to time constraints)<br>
+    <br>
+    <video src="3dtest_1.mp4" controls="controls"></video> <br>
+    <u><i>(projection type 1--world quad corner (xy) scaling of dist
+        from screen center (looks like 1 point perspective), projection
+        type 3--tilted camera prior to scaling (z perspective basically,
+        looks like 2 point perspective))<br>
+        <br>
+      </i></u>
+    <video src="3dtest_2.mp4" controls="controls"></video> <br>
+    <u><i>(another projection 1/projection 3 view. missing side walls
+        (not needed for normal 2d draw obv) are plainly visible here.
+        can be added if this moves past being a preview test--probably
+        just wrap existing wall around with same texture)</i></u><br>
+    <br>
+    the temp module is a preview test which takes advantage of the
+    underlying game space already being in 3d and wall/floor ssenv/sst
+    data already carrying orientation info (which normal 2d draw uses
+    anyway to determine whether to put depth at screenward y or
+    screen-away y) to route tiles into an orderer, and 3d projection
+    step, then drawn on one depth layer under the sprites<br>
+    <br>
+    its visually evident that this is a tempting upgrade. the issues:<br>
+    &nbsp;&nbsp;&nbsp; - no world depth sort. currently this is a test
+    only affecting terrain and sorted within its own array, not an
+    integrated part of world draw. it can become one, but:<br>
+    &nbsp;&nbsp;&nbsp; - 2d integration:&nbsp; at MINIMUM, creating a
+    new chokepoint by replacing every native draw_* function with a 3d
+    projecting (ie: calculating) wrapper (excepting ui specific draws
+    which keep their native draw_*). gml yyc takes hit even just from
+    wrapper functions and the calculations (iirc) and gml vm WILL chug,
+    since even basic operations turn into convoluted code under the hood
+    (this is an issue even if you export release build in yyc or better,
+    since the game will always lag during actual development). multiply
+    this x50~x500 per frame (think scattering cells, enemy debris,
+    particle draws, etc) and this is an instant non-starter. offloading
+    to dlls is.... an option....... technically.......? but how much
+    more work this will take is a guess, so: technically possible, maybe
+    even easy, but gml alone likely to be too slow without significant
+    optimizations and the workload is unknown<br>
+    &nbsp;&nbsp;&nbsp; - actual 3d draw: COULD work, but this is mostly
+    unknown territory, and since the lowres-3d artifact reduction (see
+    below) are all manual code at the draw call, theres no guarantee it
+    can be recreated in 3d. only things like camera stagger would
+    survive. this would no longer be an issue however, if world draw was
+    unbound from the pixel grid<br>
+    &nbsp;&nbsp;&nbsp; - further requires... a ton of new manual
+    adjustments of handmade visual setups which relied on the game
+    drawing in 2d and is only appropraite under 2d draw (think certain
+    doodads, single-sprite on-map elements with 2 or more large-enough
+    differently oriented surfaces, and god knows what else). can skip a
+    lot of this if the projection is subtle enough, but then theres no
+    point (maybe?). either way, lot of unknowns here<br>
+    &nbsp;&nbsp;&nbsp; - requires reduction techniques for pixel
+    artifacts (banding, noise, etc) produced by uninterpolated sprite
+    scaling/warping. staggered camera movement is a simple one,
+    rotsprite scaling is another. but there may be NO METHOD
+    MATHEMATICALLY POSSIBLE, to get 3d perspective working at this low
+    of a resolution (sub 400 px) for this artstyle (high contrast, high
+    detail, overhead camera with multiple small subjects) with
+    acceptable visual quality under camera pan, especially vertical pan
+    (rapidly moves trapezoidal shapes). also remember: SPRITES WILL GET
+    SCALED AS WELL, and preventing this means flagging certain draws as
+    projection-less (which might be an issue for 3d draw) and keeping to
+    a subtle enough projection method for projection-less draws to look
+    right against a projected environment. however, its a non issue if
+    world draw is unbound from the pixel grid, so if this is attempted,
+    it seems that losing the pixel grid is an inevitability. the other
+    possibility is that or players have a higher tolerance for visuals
+    noise than expected, though note that a common complaint during the
+    demo run was 'eye hurts looking at screen' (the technical
+    articulation for which ive yet to pin down)<br>
+    &nbsp;&nbsp;&nbsp; - lastly: loss of identity as straightforward
+    pixelart work? though instinct is that 3d would be generally
+    preferred if art direction doesnt otherwise change<br>
+    <br>
+    other:<br>
+    &nbsp;&nbsp;&nbsp; - theres a possible cosmetic use: combine with
+    invm shader to produce blurry 3d targeting renderer. draw order and
+    accuracy matters less. the 3d view works 90%. unacceptable for
+    normal display, but ok for a low fidelity visual flair <br>
+    &nbsp;&nbsp;&nbsp; - also works as a screenshot/camera mode. looks
+    fine when the camera isnt moving (manual adjustments
+    notwithstanding). maybe just throw an unofficial on/off flag in a
+    config file for people to find and call it a day<br>
+    &nbsp;&nbsp;&nbsp; - just start ignoring the pixel grid. probably
+    looks great at higher res. is this actually trivial to try with the
+    new vis2? worth a look at least<br>
+    <hr><a href="development.html">&lt;back to development</a><br>
+  </body>
+</html>
