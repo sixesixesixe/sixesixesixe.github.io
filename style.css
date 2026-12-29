@@ -1,0 +1,15 @@
+body{
+  color:#fff;
+  background:#000;
+  max-width:900px;
+  margin:20px auto;
+  padding: 0 20px;
+  font-family:Courier New;
+  font-size:30px;
+  line-height:1;
+}
+
+img,video{
+  max-width: 100%;
+  height: auto;
+}
